@@ -1,0 +1,68 @@
+name: SpeakFlow
+options:
+  bundleIdPrefix: com.speakflow
+  deploymentTarget:
+    iOS: "16.0"
+  xcodeVersion: "16.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    DEVELOPMENT_TEAM: ""
+
+targets:
+  SpeakFlow:
+    type: application
+    platform: iOS
+    deploymentTarget: "16.0"
+    sources:
+      - path: SpeakFlow
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.speakflow.ios
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        ENABLE_PREVIEWS: YES
+    info:
+      path: SpeakFlow/Info.plist
+      properties:
+        CFBundleDisplayName: SpeakFlow
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        NSMicrophoneUsageDescription: "SpeakFlow cần quyền micro để luyện phát âm và hội thoại tiếng Anh."
+        NSSpeechRecognitionUsageDescription: "SpeakFlow cần quyền nhận diện giọng nói để chấm điểm phát âm tiếng Anh."
+
+  SpeakFlowTests:
+    type: bundle.unit-test
+    platform: iOS
+    deploymentTarget: "16.0"
+    sources:
+      - path: SpeakFlowTests
+    dependencies:
+      - target: SpeakFlow
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+
+schemes:
+  SpeakFlow:
+    build:
+      targets:
+        SpeakFlow: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - SpeakFlowTests
+    archive:
+      config: Release

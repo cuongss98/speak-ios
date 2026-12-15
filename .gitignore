@@ -1,0 +1,24 @@
+# Xcode / XcodeGen
+*.xcodeproj/
+*.xcworkspace/
+xcuserdata/
+SpeakFlow/Info.plist
+
+# Build outputs
+build/
+DerivedData/
+*.ipa
+*.xcarchive
+*.app
+*.dSYM.zip
+*.dSYM
+
+# Swift Package Manager
+.build/
+.swiftpm/
+
+# macOS / IDE
+.DS_Store
+.idea/
+*.swp
+*~
