@@ -17,6 +17,10 @@ DerivedData/
 .build/
 .swiftpm/
 
+# Python
+__pycache__/
+*.pyc
+
 # macOS / IDE
 .DS_Store
 .idea/
