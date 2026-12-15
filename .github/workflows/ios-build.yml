@@ -12,18 +12,29 @@ on:
       - main
       - master
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Tag phát hành GitHub Release & SideStore (ví dụ v1.0.0, bỏ trống nếu chỉ build thử)"
+        required: false
+        default: ""
+      release_notes:
+        description: "Mô tả bản cập nhật hiển thị trên SideStore"
+        required: false
+        default: ""
 
 permissions:
   contents: write
 
 jobs:
   build-ios:
-    name: Build, Test & Package Unsigned IPA
+    name: Build, Test & Publish SideStore IPA
     runs-on: macos-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Show Xcode & Swift versions
         run: |
@@ -91,29 +102,92 @@ jobs:
             | tee build/build.log
 
       - name: Package Unsigned IPA
+        id: ipa
         run: |
           APP_PATH="build/DerivedData/Build/Products/Release-iphoneos/SpeakFlow.app"
           if [ ! -d "$APP_PATH" ]; then
             echo "SpeakFlow.app not found at $APP_PATH"
             exit 1
           fi
+
+          VERSION=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP_PATH/Info.plist")
+          BUILD_VERSION=$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$APP_PATH/Info.plist")
+          MIN_OS=$(/usr/libexec/PlistBuddy -c "Print :MinimumOSVersion" "$APP_PATH/Info.plist" || echo "16.0")
+
           rm -rf build/ipa
           mkdir -p build/ipa/Payload
           cp -R "$APP_PATH" build/ipa/Payload/
-          (cd build/ipa && zip -qry ../SpeakFlow-unsigned.ipa Payload)
-          ls -lh build/SpeakFlow-unsigned.ipa
+          (cd build/ipa && zip -qry ../SpeakFlow.ipa Payload)
+          ls -lh build/SpeakFlow.ipa
+
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "build_version=$BUILD_VERSION" >> "$GITHUB_OUTPUT"
+          echo "min_os=$MIN_OS" >> "$GITHUB_OUTPUT"
 
       - name: Upload Unsigned IPA Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: SpeakFlow-unsigned-ipa
-          path: build/SpeakFlow-unsigned.ipa
+          name: SpeakFlow-ipa
+          path: build/SpeakFlow.ipa
           retention-days: 30
           if-no-files-found: error
 
-      - name: Attach IPA to GitHub Release (on tag v*)
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Determine Release Metadata
+        id: release_meta
+        run: |
+          SHOULD_RELEASE="false"
+          TAG=""
+
+          if [[ "${{ github.ref }}" == refs/tags/v* ]]; then
+            SHOULD_RELEASE="true"
+            TAG="${GITHUB_REF_NAME}"
+          elif [[ "${{ github.event_name }}" == "workflow_dispatch" && -n "${{ inputs.release_tag }}" ]]; then
+            SHOULD_RELEASE="true"
+            TAG="${{ inputs.release_tag }}"
+          fi
+
+          NOTES="${{ inputs.release_notes }}"
+          if [ -z "$NOTES" ]; then
+            NOTES="Phát hành SpeakFlow ${{ steps.ipa.outputs.version }} (build ${{ steps.ipa.outputs.build_version }}) hỗ trợ cài & cập nhật qua SideStore."
+          fi
+
+          echo "should_release=$SHOULD_RELEASE" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          {
+            echo "notes<<EOF_NOTES"
+            echo "$NOTES"
+            echo "EOF_NOTES"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Attach IPA to GitHub Release
+        if: steps.release_meta.outputs.should_release == 'true'
         uses: softprops/action-gh-release@v2
         with:
-          files: build/SpeakFlow-unsigned.ipa
+          tag_name: ${{ steps.release_meta.outputs.tag }}
+          files: build/SpeakFlow.ipa
           generate_release_notes: true
+
+      - name: Update SideStore apps.json on main
+        if: steps.release_meta.outputs.should_release == 'true'
+        run: |
+          git fetch origin main
+          git checkout -B main origin/main
+          python3 scripts/update_sidestore_source.py \
+            --source apps.json \
+            --ipa build/SpeakFlow.ipa \
+            --tag "${{ steps.release_meta.outputs.tag }}" \
+            --version "${{ steps.ipa.outputs.version }}" \
+            --build-version "${{ steps.ipa.outputs.build_version }}" \
+            --min-os "${{ steps.ipa.outputs.min_os }}" \
+            --repo "${{ github.repository }}" \
+            --notes "${{ steps.release_meta.outputs.notes }}"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add apps.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(sidestore): publish ${{ steps.release_meta.outputs.tag }} (${{ steps.ipa.outputs.version }}+${{ steps.ipa.outputs.build_version }}) [skip ci]"
+            git push origin HEAD:main
+          else
+            echo "apps.json is already up to date."
+          fi
