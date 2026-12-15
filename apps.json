@@ -19,9 +19,9 @@
       "screenshotURLs": [],
       "version": "1.0.0",
       "versionDate": "2026-12-15",
-      "versionDescription": "Phiên bản đầu tiên SpeakFlow iOS (SwiftUI + SideStore auto-update).",
+      "versionDescription": "Phát hành SpeakFlow 1.0.0 (build 1) hỗ trợ cài & cập nhật qua SideStore.",
       "downloadURL": "https://github.com/cuongss98/speak-ios/releases/download/v1.0.0/SpeakFlow.ipa",
-      "size": 0,
+      "size": 2442445,
       "appPermissions": {
         "entitlements": [],
         "privacy": {
@@ -29,7 +29,18 @@
           "NSSpeechRecognitionUsageDescription": "SpeakFlow cần quyền nhận diện giọng nói để chấm điểm phát âm tiếng Anh."
         }
       },
-      "versions": []
+      "versions": [
+        {
+          "version": "1.0.0",
+          "buildVersion": "1",
+          "date": "2026-12-15",
+          "localizedDescription": "Phát hành SpeakFlow 1.0.0 (build 1) hỗ trợ cài & cập nhật qua SideStore.",
+          "downloadURL": "https://github.com/cuongss98/speak-ios/releases/download/v1.0.0/SpeakFlow.ipa",
+          "size": 2442445,
+          "sha256": "1c3cdb97412c5203dc8fe767d9d08bc4da514c7e8aa47c7d82fa4ac1bc5bc4bc",
+          "minOSVersion": "16.0"
+        }
+      ]
     }
   ],
   "news": []
